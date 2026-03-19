@@ -35,6 +35,8 @@ Client runs on `localhost:3000`.
 
 Automated integration tests using Playwright. Requires the Phoenix server running on `localhost:4444`.
 
+**Note:** The sync server must be running locally on `localhost:4444` before running tests (see [Start the server](#2-start-the-server) above).
+
 ```bash
 # Install (first time)
 pnpm install
