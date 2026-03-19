@@ -31,7 +31,28 @@ pnpm dev
 
 Client runs on `localhost:3000`.
 
-## Testing
+## Playwright Tests
+
+Automated integration tests using Playwright. Requires the Phoenix server running on `localhost:4444`.
+
+```bash
+# Install (first time)
+pnpm install
+npx playwright install chromium
+
+# Run all tests
+pnpm test
+
+# Run with Playwright UI
+pnpm test:ui
+
+# Run a single test file
+npx playwright test tests/topic-matching.spec.ts
+```
+
+Vite dev server starts automatically via the Playwright `webServer` config.
+
+## Manual Testing
 
 1. Open `localhost:3000` in two browser tabs
 2. **Tab 1**: User = `alice`, Room = `room-1` → click **Connect**
