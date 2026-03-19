@@ -220,6 +220,7 @@ async function connect() {
 
     const token = await generateTestToken(userId);
     await syncClient.connect(token);
+    await syncClient.sync();
 
     connected = true;
     addBtn.disabled = false;
