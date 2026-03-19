@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synclib Test Harness</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <h1>Synclib Test Harness</h1>
+
+  <!-- Controls -->
+  <div id="controls">
+    <label>User ID <input type="text" id="userId" value="alice" /></label>
+    <label>Room ID <input type="text" id="roomId" value="room-1" /></label>
+    <button id="connectBtn">Connect</button>
+    <button id="resetBtn" class="small danger">Reset Local</button>
+    <button id="resetAllBtn" class="small danger">Reset All</button>
+    <span id="status" class="status disconnected">disconnected</span>
+  </div>
+
+  <div id="panels">
+    <!-- Items panel -->
+    <div id="items-panel" class="panel">
+      <h2>Items</h2>
+      <div id="add-form">
+        <input type="text" id="itemName" placeholder="Item name..." />
+        <button id="addBtn" disabled>Add Item</button>
+      </div>
+      <ul id="itemList"></ul>
+    </div>
+
+    <!-- Event log panel -->
+    <div id="log-panel" class="panel">
+      <h2>Event Log <button id="clearLog" class="small">Clear</button></h2>
+      <div id="eventLog"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
