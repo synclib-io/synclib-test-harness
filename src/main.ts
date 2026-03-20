@@ -216,6 +216,24 @@ async function connect() {
       log(`Merkle verification: mismatches=${event.hadMismatches} repaired=${event.repairedTables?.join(',')}`, 'merkle');
     });
 
+    syncClient.onSyncComplete((event: any) => {
+      // After sync completes, show row_hash coverage
+      if (db) {
+        try {
+          const rows = db.read(
+            `SELECT row_hash FROM items WHERE room_id = ? AND deleted_at IS NULL`,
+            [roomIdInput.value]
+          );
+          const withHash = rows.filter((r: any) => r.row_hash && r.row_hash.length === 64).length;
+          const sentinel = rows.filter((r: any) => r.row_hash === '').length;
+          const nullHash = rows.length - withHash - sentinel;
+          if (rows.length > 0) {
+            log(`row_hash coverage: ${withHash}/${rows.length} hashed, ${sentinel} sentinel, ${nullHash} null`, 'merkle');
+          }
+        } catch {}
+      }
+    });
+
     await syncClient.initialize();
 
     const token = await generateTestToken(userId);

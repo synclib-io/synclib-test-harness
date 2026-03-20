@@ -206,6 +206,19 @@ const testApi = {
     return [...consoleLogs];
   },
 
+  clearConsoleLogs(): void {
+    consoleLogs.length = 0;
+  },
+
+  async waitForItemCountExact(n: number, timeoutMs: number = 15000): Promise<boolean> {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (testApi.getItemCount() === n) return true;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return testApi.getItemCount() === n;
+  },
+
   async reconnect() {
     if (!syncClient) throw new Error('Client not initialized');
     ready = false;
@@ -261,6 +274,48 @@ const testApi = {
   async triggerSync() {
     if (!syncClient) throw new Error('Client not initialized');
     await syncClient.sync();
+  },
+
+  /**
+   * Get row_hash status for all active items in the current room.
+   * Returns { total, withHash, withoutHash, sentinel } counts.
+   */
+  getRowHashStats(): { total: number; withHash: number; withoutHash: number; sentinel: number } {
+    if (!db) return { total: 0, withHash: 0, withoutHash: 0, sentinel: 0 };
+    try {
+      const rows = db.read(
+        `SELECT row_hash FROM items WHERE room_id = ? AND deleted_at IS NULL`,
+        [roomId]
+      );
+      let withHash = 0, withoutHash = 0, sentinel = 0;
+      for (const row of rows) {
+        if (row.row_hash && row.row_hash.length === 64) {
+          withHash++;
+        } else if (row.row_hash === '') {
+          sentinel++;
+        } else {
+          withoutHash++;
+        }
+      }
+      return { total: rows.length, withHash, withoutHash, sentinel };
+    } catch {
+      return { total: 0, withHash: 0, withoutHash: 0, sentinel: 0 };
+    }
+  },
+
+  /**
+   * Get row_hash values for all active items (for detailed inspection).
+   */
+  getRowHashes(): any[] {
+    if (!db) return [];
+    try {
+      return db.read(
+        `SELECT id, row_hash FROM items WHERE room_id = ? AND deleted_at IS NULL ORDER BY id`,
+        [roomId]
+      );
+    } catch {
+      return [];
+    }
   },
 };
 
