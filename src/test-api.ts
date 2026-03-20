@@ -16,6 +16,7 @@ let db: SynclibDatabase | null = null;
 let syncClient: SyncClient | null = null;
 let ready = false;
 let roomId = '';
+let currentUserId = '';
 
 interface ChannelConfig {
   topic: string;
@@ -33,9 +34,11 @@ const testApi = {
   async createClient(
     userId: string,
     roomIdParam: string,
-    channels?: ChannelConfig[]
+    channels?: ChannelConfig[],
+    options?: { syncTimeout?: number; merkleVerifyInterval?: number }
   ) {
     roomId = roomIdParam;
+    currentUserId = userId;
     const dbName = `test_${userId}_${roomIdParam}_${Date.now()}.db`;
 
     db = await SynclibDatabase.open({ databaseName: dbName, wasmUrl: '/sql-wasm.wasm' });
@@ -73,6 +76,8 @@ const testApi = {
           }))
         : defaultChannels,
       syncOnWriteDebounce: 200,
+      ...(options?.syncTimeout != null && { syncTimeout: options.syncTimeout }),
+      ...(options?.merkleVerifyInterval != null && { merkleVerifyInterval: options.merkleVerifyInterval }),
     });
 
     syncClient.onSyncStateChange((state: SyncState) => {
@@ -153,8 +158,65 @@ const testApi = {
     }
   },
 
+  getPendingAcksCount(): number {
+    if (!syncClient) return 0;
+    return (syncClient as any).pendingAcks?.size ?? 0;
+  },
+
+  getSyncState(): string {
+    if (!syncClient) return 'disconnected';
+    return syncClient.currentSyncState;
+  },
+
+  getConnectionState(): string {
+    if (!syncClient) return 'disconnected';
+    return syncClient.connectionState;
+  },
+
+  async deleteItem(id: string): Promise<void> {
+    if (!db || !syncClient) throw new Error('Client not initialized');
+    const now = Date.now();
+    await db.write({
+      tableName: 'items',
+      rowId: id,
+      operation: SynclibOperation.DELETE,
+      sql: `UPDATE items SET deleted_at = ?, last_modified_ms = ? WHERE id = ?`,
+      params: [now, now, id],
+      data: JSON.stringify({ id, room_id: roomId, deleted_at: now, last_modified_ms: now }),
+    });
+    syncClient.notifyLocalChange();
+  },
+
+  async updateItem(id: string, name: string): Promise<void> {
+    if (!db || !syncClient) throw new Error('Client not initialized');
+    const now = Date.now();
+    const doc = JSON.stringify({ name });
+    await db.write({
+      tableName: 'items',
+      rowId: id,
+      operation: SynclibOperation.UPDATE,
+      sql: `UPDATE items SET document = jsonb(?), last_modified_ms = ? WHERE id = ?`,
+      params: [doc, now, id],
+      data: JSON.stringify({ id, document: doc, room_id: roomId, last_modified_ms: now }),
+    });
+    syncClient.notifyLocalChange();
+  },
+
   getConsoleLogs(): string[] {
     return [...consoleLogs];
+  },
+
+  async reconnect() {
+    if (!syncClient) throw new Error('Client not initialized');
+    ready = false;
+    // Disconnect WebSocket only (keep DB intact)
+    await syncClient.disconnect();
+    // Reconnect with a fresh token using the same client
+    const token = await generateTestToken(currentUserId);
+    await syncClient.connect(token);
+    // Wait for sync state to become READY
+    await testApi.waitForReady(15000);
+    console.log('[test] reconnected');
   },
 
   async disconnect() {

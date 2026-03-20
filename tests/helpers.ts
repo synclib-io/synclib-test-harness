@@ -49,6 +49,45 @@ export async function createClientPage(
 }
 
 /**
+ * Create a new browser context + page with custom SyncClient options.
+ */
+export async function createClientPageWithOptions(
+  browser: Browser,
+  userId: string,
+  roomId: string,
+  options: { syncTimeout?: number; merkleVerifyInterval?: number }
+): Promise<ClientPage> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+
+  page.on('console', msg => {
+    if (msg.type() === 'error') {
+      console.log(`[browser ${userId}] ERROR: ${msg.text()}`);
+    }
+  });
+
+  await page.goto('/test-client.html');
+
+  await page.waitForFunction(() => (window as any).__test !== undefined, null, {
+    timeout: 10_000,
+  });
+
+  await page.evaluate(
+    ({ userId, roomId, options }) => (window as any).__test.createClient(userId, roomId, undefined, options),
+    { userId, roomId, options }
+  );
+
+  const isReady = await page.evaluate(
+    () => (window as any).__test.waitForReady(15000)
+  );
+  if (!isReady) {
+    throw new Error(`Client for ${userId} in ${roomId} did not become ready`);
+  }
+
+  return { page, context };
+}
+
+/**
  * Add multiple items by name.
  */
 export async function addItems(page: Page, names: string[]): Promise<string[]> {
