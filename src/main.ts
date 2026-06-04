@@ -1,5 +1,5 @@
-import { SynclibDatabase, SynclibOperation } from 'synclib';
-import { SyncClient, SyncState, ChannelRole, RepairDirection, ConnectionState } from 'synclib-sync';
+import { SynclibDatabase, SynclibOperation } from '@synclib-io/core';
+import { SyncClient, SyncState, ChannelRole, RepairDirection, ConnectionState } from '@synclib-io/sync';
 import { generateTestToken } from './auth';
 
 // --- DOM Elements ---

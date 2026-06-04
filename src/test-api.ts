@@ -1,5 +1,5 @@
-import { SynclibDatabase, SynclibOperation } from 'synclib';
-import { SyncClient, SyncState, ChannelRole, RepairDirection } from 'synclib-sync';
+import { SynclibDatabase, SynclibOperation } from '@synclib-io/core';
+import { SyncClient, SyncState, ChannelRole, RepairDirection } from '@synclib-io/sync';
 import { generateTestToken } from './auth';
 
 // --- Console capture ---
